@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CHECKOUT // LIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&family=Bebas+Neue&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================================
+     CHECKOUT // LIVE  —  ops terminal
+     ============================================================ */
+  :root {
+    --bg:        #07090c;
+    --bg-1:      #0c1014;
+    --bg-2:      #11161c;
+    --line:      #1c242e;
+    --line-hot:  #2c3a4a;
+    --text:      #e8efe8;
+    --dim:       #6b7c8a;
+    --dimmer:    #3e4a55;
+
+    --green:     #2cff8a;
+    --green-d:   #1a9c54;
+    --red:       #ff3a52;
+    --amber:     #ffb627;
+    --cyan:      #4dd2ff;
+    --violet:    #a878ff;
+
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --display: "Bebas Neue", "JetBrains Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* scanline + grain background */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(255,255,255,0.012) 0,
+        rgba(255,255,255,0.012) 1px,
+        transparent 1px,
+        transparent 3px),
+      radial-gradient(ellipse at 20% 0%, rgba(44,255,138,0.04), transparent 60%),
+      radial-gradient(ellipse at 100% 100%, rgba(168,120,255,0.03), transparent 50%);
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; }
+
+  /* ===== HEADER ===== */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--bg-1), var(--bg));
+    gap: 16px; flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .brand h1 {
+    font-family: var(--display);
+    font-size: 28px; letter-spacing: 0.06em;
+    margin: 0; color: var(--text);
+  }
+  .brand h1 em {
+    font-style: normal;
+    color: var(--green);
+    text-shadow: 0 0 14px rgba(44,255,138,0.45);
+  }
+  .pulse {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 0 rgba(44,255,138,.55);
+    animation: pulse 1.6s infinite;
+  }
+  .pulse.off { background: var(--dimmer); animation: none; box-shadow: none; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(44,255,138,.55); }
+    70%  { box-shadow: 0 0 0 11px rgba(44,255,138,0); }
+    100% { box-shadow: 0 0 0 0 rgba(44,255,138,0); }
+  }
+
+  .meta {
+    display: flex; gap: 22px; align-items: center;
+    color: var(--dim); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  .meta b { color: var(--text); font-weight: 500; }
+  .meta .latency { color: var(--green); }
+
+  /* ===== STAT STRIP ===== */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-1);
+  }
+  .stat {
+    padding: 18px 22px;
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+  .stat:last-child { border-right: 0; }
+  .stat .label {
+    font-size: 10px; letter-spacing: 0.18em;
+    color: var(--dim); text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat .value {
+    font-family: var(--display);
+    font-size: 36px; line-height: 1;
+    letter-spacing: 0.03em;
+    color: var(--text);
+  }
+  .stat .value.green { color: var(--green); }
+  .stat .value.red   { color: var(--red); }
+  .stat .value.amber { color: var(--amber); }
+  .stat .sub {
+    font-size: 10px; color: var(--dimmer); margin-top: 6px;
+    letter-spacing: 0.06em;
+  }
+
+  /* ===== MAIN GRID ===== */
+  main {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 0;
+    min-height: calc(100vh - 200px);
+  }
+  .feed-col   { border-right: 1px solid var(--line); min-width: 0; }
+  .agg-col    { background: var(--bg-1); min-width: 0; }
+
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--line);
+    font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--dim);
+    background: var(--bg);
+  }
+  .panel-head .count { color: var(--green); }
+
+  /* ===== FILTER BAR ===== */
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 10px 22px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-1);
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--line-hot);
+    color: var(--dim);
+    padding: 5px 10px; border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .chip:hover { color: var(--text); border-color: var(--green-d); }
+  .chip.active {
+    color: var(--bg); background: var(--green); border-color: var(--green);
+  }
+  .chip.red.active { background: var(--red); border-color: var(--red); }
+  .chip.amber.active { background: var(--amber); border-color: var(--amber); }
+
+  /* ===== ORDER ROW ===== */
+  .feed { padding: 0; }
+  .row {
+    display: grid;
+    grid-template-columns: 84px 1fr 70px 110px 120px 90px 88px;
+    gap: 10px;
+    padding: 11px 22px;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+    font-size: 12px;
+    transition: background 0.18s;
+  }
+  .row:hover { background: var(--bg-1); }
+  .row.new {
+    animation: flashin 1.4s ease-out;
+  }
+  @keyframes flashin {
+    0%   { background: rgba(44,255,138,0.18); }
+    100% { background: transparent; }
+  }
+
+  .row .ts    { color: var(--dim); font-size: 11px; }
+  .row .item  { color: var(--text); font-weight: 500; overflow: hidden;
+                text-overflow: ellipsis; white-space: nowrap; }
+  .row .qty   { font-family: var(--display); font-size: 18px; color: var(--cyan); text-align: right; }
+  .row .meta-cell { color: var(--dim); font-size: 11px;
+                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .status {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    text-align: right;
+    font-weight: 600;
+  }
+  .status.success { color: var(--green); }
+  .status.fail    { color: var(--red); }
+  .status.pending { color: var(--amber); }
+  .status.unknown { color: var(--dim); }
+
+  .row .order-num {
+    font-size: 11px; color: var(--violet);
+    font-family: var(--mono);
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .feed-head {
+    display: grid;
+    grid-template-columns: 84px 1fr 70px 110px 120px 90px 88px;
+    gap: 10px;
+    padding: 10px 22px;
+    font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--dimmer);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 2;
+  }
+  .feed-head .qty, .feed-head .order-num, .feed-head .status { text-align: right; }
+
+  /* ===== AGGREGATIONS ===== */
+  .agg {
+    padding: 14px 22px 22px;
+    border-bottom: 1px solid var(--line);
+  }
+  .agg h3 {
+    margin: 0 0 12px 0;
+    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--dim); font-weight: 500;
+  }
+  .agg-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px; align-items: center;
+    padding: 5px 0;
+    font-size: 12px;
+    position: relative;
+  }
+  .agg-row .name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agg-row .num  { color: var(--cyan); font-family: var(--display); font-size: 16px; min-width: 36px; text-align: right; }
+  .agg-row .pct  { color: var(--dim); font-size: 10px; min-width: 42px; text-align: right; }
+  .agg-row .bar {
+    grid-column: 1 / -1;
+    height: 2px; background: var(--line); margin-top: 3px;
+    position: relative; overflow: hidden;
+  }
+  .agg-row .bar::after {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: var(--w, 0%);
+    background: var(--green);
+    transition: width 0.4s ease;
+  }
+  .agg-row.fail .bar::after { background: var(--red); }
+
+  /* ===== EMPTY ===== */
+  .empty {
+    padding: 80px 22px; text-align: center;
+    color: var(--dim);
+  }
+  .empty .big {
+    font-family: var(--display);
+    font-size: 32px; letter-spacing: 0.06em;
+    color: var(--dimmer); margin-bottom: 10px;
+  }
+
+  /* ===== SETTINGS DRAWER ===== */
+  .gear {
+    background: transparent;
+    border: 1px solid var(--line-hot);
+    color: var(--dim);
+    width: 32px; height: 32px;
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+    font-family: var(--mono);
+  }
+  .gear:hover { color: var(--green); border-color: var(--green); }
+
+  .drawer {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 480px; max-width: 100vw;
+    background: var(--bg);
+    border-left: 1px solid var(--line-hot);
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 50;
+    display: flex; flex-direction: column;
+    box-shadow: -20px 0 40px rgba(0,0,0,0.5);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-scrim {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 49;
+  }
+  .drawer-scrim.open { opacity: 1; pointer-events: auto; }
+
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--display);
+    font-size: 22px; letter-spacing: 0.08em;
+    color: var(--green);
+  }
+  .drawer-head .x {
+    background: transparent; border: 0;
+    color: var(--dim); cursor: pointer;
+    font-size: 24px; font-family: var(--mono);
+    width: 28px; height: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .drawer-head .x:hover { color: var(--red); }
+
+  .drawer-body {
+    flex: 1; overflow-y: auto;
+    padding: 8px 0 60px;
+  }
+  .drawer-section {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--line);
+  }
+  .drawer-section h4 {
+    margin: 0 0 14px 0;
+    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--dim); font-weight: 500;
+  }
+  .drawer-section h4 .count {
+    color: var(--cyan);
+    font-family: var(--display);
+    font-size: 14px;
+    margin-left: 6px;
+  }
+  .drawer-section .row-flex {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .drawer-section .row-flex h4 { margin: 0; }
+
+  .drawer label {
+    display: block;
+    font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--dimmer);
+    margin: 10px 0 4px;
+  }
+  .drawer input[type="text"],
+  .drawer input[type="password"],
+  .drawer input[type="url"] {
+    width: 100%;
+    background: var(--bg-1);
+    border: 1px solid var(--line-hot);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 9px 11px;
+    border-radius: 2px;
+    transition: border-color 0.12s;
+  }
+  .drawer input:focus {
+    outline: none;
+    border-color: var(--green-d);
+  }
+  .drawer input[readonly] {
+    background: var(--bg-2);
+    color: var(--dim);
+    font-size: 11px;
+  }
+
+  .secret-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .secret-row button {
+    background: transparent;
+    border: 1px solid var(--line-hot);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 9px; letter-spacing: 0.16em;
+    padding: 0 12px;
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .secret-row button:hover { color: var(--text); border-color: var(--green-d); }
+
+  .btn {
+    background: transparent;
+    border: 1px solid var(--line-hot);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    padding: 8px 14px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .btn:hover { color: var(--text); border-color: var(--green-d); }
+  .btn.primary {
+    background: var(--green); color: var(--bg); border-color: var(--green);
+    font-weight: 700;
+  }
+  .btn.primary:hover { background: var(--text); border-color: var(--text); }
+  .btn.danger { color: var(--red); border-color: var(--line-hot); }
+  .btn.danger:hover { background: var(--red); color: var(--bg); border-color: var(--red); }
+  .btn.ghost {
+    color: var(--green); border-color: var(--green-d);
+  }
+  .btn.ghost:hover { background: var(--green); color: var(--bg); }
+
+  .save-row { margin-top: 14px; display: flex; gap: 8px; }
+  .save-row .saved {
+    color: var(--green); font-size: 10px; letter-spacing: 0.14em;
+    align-self: center; opacity: 0; transition: opacity 0.2s;
+  }
+  .save-row .saved.show { opacity: 1; }
+
+  /* ----- Source items ----- */
+  .src-empty {
+    padding: 22px;
+    text-align: center;
+    color: var(--dimmer);
+    font-size: 11px; letter-spacing: 0.1em;
+    border: 1px dashed var(--line-hot);
+    border-radius: 2px;
+  }
+
+  .src-item {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .src-item .src-top {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .src-item .src-label {
+    font-size: 13px; color: var(--text); font-weight: 500;
+  }
+  .src-item .src-last {
+    font-size: 10px; color: var(--dim);
+    letter-spacing: 0.08em;
+  }
+  .src-item .src-last.recent { color: var(--green); }
+  .src-item .src-meta {
+    font-size: 10px; color: var(--dim);
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .src-item .src-url {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .src-item .src-url input {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+  .src-item .src-actions {
+    display: flex; gap: 6px;
+  }
+  .src-item .src-actions .btn {
+    padding: 5px 10px;
+    font-size: 9px;
+  }
+
+  .src-form {
+    background: var(--bg-1);
+    border: 1px solid var(--green-d);
+    border-radius: 2px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .src-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .src-form-grid .full { grid-column: 1 / -1; }
+  .src-form-actions { display: flex; gap: 6px; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 1100px) {
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .stat:nth-child(3n) { border-right: 0; }
+    main { grid-template-columns: 1fr; }
+    .feed-col { border-right: 0; border-bottom: 1px solid var(--line); }
+    .row, .feed-head {
+      grid-template-columns: 70px 1fr 60px 90px;
+    }
+    .row .meta-cell.proxy, .row .meta-cell.account, .row .order-num,
+    .feed-head .proxy, .feed-head .account, .feed-head .order-num { display: none; }
+  }
+
+  /* tiny scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--line-hot); border-radius: 0; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ========== HEADER ========== -->
+<header>
+  <div class="brand">
+    <div class="pulse off" id="pulse"></div>
+    <h1>CHECKOUT <em>// LIVE</em></h1>
+  </div>
+  <div class="meta">
+    <span>STATUS <b id="status">connecting</b></span>
+    <span>LAST <b id="last">—</b></span>
+    <span>LATENCY <b class="latency" id="latency">—</b></span>
+    <button class="gear" id="gear" title="Settings">⚙</button>
+  </div>
+</header>
+
+<!-- ========== STAT STRIP ========== -->
+<section class="stats">
+  <div class="stat">
+    <div class="label">CHECKOUTS</div>
+    <div class="value green" id="s-checkouts">0</div>
+    <div class="sub">unique orders</div>
+  </div>
+  <div class="stat">
+    <div class="label">UNITS</div>
+    <div class="value" id="s-units">0</div>
+    <div class="sub" id="s-upo">— units / order</div>
+  </div>
+  <div class="stat">
+    <div class="label">SUCCESS</div>
+    <div class="value green" id="s-success">0</div>
+    <div class="sub" id="s-rate">— rate</div>
+  </div>
+  <div class="stat">
+    <div class="label">FAILED</div>
+    <div class="value red" id="s-fail">0</div>
+    <div class="sub">cancels + declines</div>
+  </div>
+  <div class="stat">
+    <div class="label">PENDING</div>
+    <div class="value amber" id="s-pending">0</div>
+    <div class="sub">awaiting confirm</div>
+  </div>
+  <div class="stat">
+    <div class="label">SERVERS</div>
+    <div class="value" id="s-servers">0</div>
+    <div class="sub" id="s-bots">— bots</div>
+  </div>
+</section>
+
+<!-- ========== FILTERS ========== -->
+<section class="filters" id="filters">
+  <button class="chip active" data-f="all">ALL</button>
+  <button class="chip" data-f="success">SUCCESS</button>
+  <button class="chip red" data-f="fail">FAIL</button>
+  <button class="chip amber" data-f="pending">PENDING</button>
+  <span style="flex:1"></span>
+  <button class="chip active" data-r="all">ALL RETAILERS</button>
+  <button class="chip" data-r="walmart">WALMART</button>
+  <button class="chip" data-r="target">TARGET</button>
+</section>
+
+<!-- ========== MAIN ========== -->
+<main>
+  <!-- LIVE FEED -->
+  <div class="feed-col">
+    <div class="panel-head">
+      <span>LIVE FEED</span>
+      <span class="count" id="feed-count">0 ROWS</span>
+    </div>
+    <div class="feed-head">
+      <div>TIME</div>
+      <div>ITEM</div>
+      <div class="qty">QTY</div>
+      <div class="proxy">PROXY</div>
+      <div class="account">PROFILE / ACCT</div>
+      <div class="order-num">ORDER</div>
+      <div class="status">STATUS</div>
+    </div>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <!-- AGGREGATES -->
+  <div class="agg-col">
+    <div class="panel-head"><span>BREAKDOWN</span><span></span></div>
+    <div class="agg">
+      <h3>BY SERVER</h3>
+      <div id="by-server"></div>
+    </div>
+    <div class="agg">
+      <h3>BY BOT</h3>
+      <div id="by-bot"></div>
+    </div>
+    <div class="agg">
+      <h3>BY PROXY</h3>
+      <div id="by-proxy"></div>
+    </div>
+    <div class="agg">
+      <h3>TOP ITEMS</h3>
+      <div id="by-item"></div>
+    </div>
+  </div>
+</main>
+
+</div><!-- /.wrap -->
+
+<!-- ========== SETTINGS DRAWER ========== -->
+<div class="drawer-scrim" id="drawer-scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <span>SETTINGS</span>
+    <button class="x" id="x-drawer" aria-label="Close">×</button>
+  </div>
+  <div class="drawer-body">
+
+    <!-- Endpoint config -->
+    <section class="drawer-section">
+      <h4>WEBHOOK ENDPOINT</h4>
+      <label>Base URL</label>
+      <input id="cfg-base" type="url" placeholder="https://checkout-XXX-uc.a.run.app" autocomplete="off" spellcheck="false" />
+      <label>Webhook Secret</label>
+      <div class="secret-row">
+        <input id="cfg-secret" type="password" placeholder="webhook secret" autocomplete="off" spellcheck="false" />
+        <button id="cfg-secret-toggle" type="button">SHOW</button>
+      </div>
+      <div class="save-row">
+        <button class="btn primary" id="cfg-save">SAVE</button>
+        <span class="saved" id="cfg-saved">SAVED ✓</span>
+      </div>
+      <p style="color:var(--dimmer);font-size:10px;letter-spacing:0.06em;margin:14px 0 0;line-height:1.6">
+        Stored in this browser only (localStorage). Never sent to Firestore.
+      </p>
+    </section>
+
+    <!-- Sources list -->
+    <section class="drawer-section">
+      <div class="row-flex">
+        <h4>SOURCES <span class="count" id="src-count">0</span></h4>
+        <button class="btn ghost" id="src-add">+ ADD WEBHOOK</button>
+      </div>
+      <div id="src-form-mount"></div>
+      <div id="src-list"></div>
+    </section>
+
+  </div>
+</aside>
+
+<script type="module">
+  /* ============================================================
+     CONFIG — paste values from Firebase Console > Project Settings.
+     ============================================================ */
+  const CONFIG = {
+    firebaseConfig: {
+      apiKey:            "AIzaSyAnTMrrLfFAmGf3qs61UjsF70fQN6ay7SU",
+      authDomain:        "scrapetracker.firebaseapp.com",
+      projectId:         "scrapetracker",
+      storageBucket:     "scrapetracker.firebasestorage.app",
+      messagingSenderId: "1048050499266",
+      appId:             "1:1048050499266:web:3dd2191c05cc323dd8455b",
+    },
+  };
+
+  /* ============================================================
+     FIREBASE
+     ============================================================ */
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+  import {
+    getFirestore, collection, query, orderBy, limit, onSnapshot,
+  } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+
+  const app = initializeApp(CONFIG.firebaseConfig);
+  const db  = getFirestore(app);
+
+  /* ============================================================
+     LIVE SUBSCRIPTION
+     ============================================================ */
+  const FEED_LIMIT = 500;
+  let orders = []; // newest first
+  let firstSnap = true;
+  let activeStatus = "all";
+  let activeRetailer = "all";
+
+  const q = query(
+    collection(db, "orders"),
+    orderBy("receivedAt", "desc"),
+    limit(FEED_LIMIT)
+  );
+
+  onSnapshot(q,
+    (snap) => {
+      const seenIds = new Set(orders.map(o => o.__id));
+      orders = snap.docs.map(d => ({ __id: d.id, ...d.data() }));
+
+      const newIds = new Set();
+      if (!firstSnap) {
+        for (const o of orders) if (!seenIds.has(o.__id)) newIds.add(o.__id);
+      }
+      firstSnap = false;
+
+      document.getElementById("pulse").classList.remove("off");
+      document.getElementById("status").textContent = "live";
+      document.getElementById("latency").textContent = "<1s";
+      document.getElementById("last").textContent = fmtTime(orders[0]?.receivedAt);
+
+      render(newIds);
+    },
+    (err) => {
+      console.error("subscription error", err);
+      document.getElementById("status").textContent = "error";
+      document.getElementById("pulse").classList.add("off");
+    }
+  );
+
+  /* ============================================================
+     FILTERS
+     ============================================================ */
+  document.getElementById("filters").addEventListener("click", (e) => {
+    if (!e.target.classList.contains("chip")) return;
+    if (e.target.dataset.f) {
+      activeStatus = e.target.dataset.f;
+      [...document.querySelectorAll('[data-f]')].forEach(c => c.classList.toggle("active", c === e.target));
+    } else if (e.target.dataset.r) {
+      activeRetailer = e.target.dataset.r;
+      [...document.querySelectorAll('[data-r]')].forEach(c => c.classList.toggle("active", c === e.target));
+    }
+    render(new Set());
+  });
+
+  function passes(o) {
+    const s = normStatus(o.status);
+    if (activeStatus !== "all" && s !== activeStatus) return false;
+    if (activeRetailer !== "all") {
+      const r = (o.retailer || "").toLowerCase();
+      if (!r.includes(activeRetailer)) return false;
+    }
+    return true;
+  }
+
+  /* ============================================================
+     RENDER
+     ============================================================ */
+  function render(newIds) {
+    const filtered = orders.filter(passes);
+
+    const feed = document.getElementById("feed");
+    feed.innerHTML = filtered.length
+      ? filtered.map(rowHtml).join("")
+      : '<div class="empty"><div class="big">NO ORDERS</div>waiting on webhook events…</div>';
+
+    document.getElementById("feed-count").textContent =
+      `${filtered.length.toLocaleString()} ROW${filtered.length === 1 ? "" : "S"}`;
+
+    if (newIds.size) {
+      requestAnimationFrame(() => {
+        for (const id of newIds) {
+          const el = feed.querySelector(`[data-id="${cssEscape(id)}"]`);
+          if (el) el.classList.add("new");
+        }
+      });
+    }
+
+    const counted = filtered;
+    const success = counted.filter(o => normStatus(o.status) === "success");
+    const fail    = counted.filter(o => normStatus(o.status) === "fail");
+    const pending = counted.filter(o => normStatus(o.status) === "pending");
+    const units   = counted.reduce((a, o) => a + (Number(o.qty) || 0), 0);
+    const servers = new Set(counted.map(o => o.server).filter(Boolean));
+    const bots    = new Set(counted.map(o => o.bot).filter(Boolean));
+
+    setText("s-checkouts", counted.length.toLocaleString());
+    setText("s-units", units.toLocaleString());
+    setText("s-upo", counted.length ? `${(units / counted.length).toFixed(2)} units / order` : "— units / order");
+    setText("s-success", success.length.toLocaleString());
+    setText("s-rate", counted.length ? `${((success.length / counted.length) * 100).toFixed(1)}% rate` : "— rate");
+    setText("s-fail", fail.length.toLocaleString());
+    setText("s-pending", pending.length.toLocaleString());
+    setText("s-servers", servers.size.toLocaleString());
+    setText("s-bots", `${bots.size} bot${bots.size === 1 ? "" : "s"}`);
+
+    document.getElementById("by-server").innerHTML = aggHtml(counted, "server");
+    document.getElementById("by-bot").innerHTML    = aggHtml(counted, "bot");
+    document.getElementById("by-proxy").innerHTML  = aggHtml(counted, "proxy");
+    document.getElementById("by-item").innerHTML   = aggHtml(counted, "item", 8);
+  }
+
+  function rowHtml(o) {
+    const s = normStatus(o.status);
+    return `
+      <div class="row" data-id="${escAttr(o.__id)}">
+        <div class="ts">${fmtTime(o.receivedAt)}</div>
+        <div class="item" title="${escAttr(o.item || "")}">${esc(o.item || "—")}</div>
+        <div class="qty">${o.qty != null ? esc(String(o.qty)) : "—"}</div>
+        <div class="meta-cell proxy" title="${escAttr(o.proxy || "")}">${esc(o.proxy || "—")}</div>
+        <div class="meta-cell account" title="${escAttr(o.account || o.profile || "")}">${esc(o.account || o.profile || "—")}</div>
+        <div class="order-num" title="${escAttr(o.orderNumber || o.__id)}">${esc(o.orderNumber || "—")}</div>
+        <div class="status ${s}">${s.toUpperCase()}</div>
+      </div>`;
+  }
+
+  function aggHtml(arr, field, max = 6) {
+    const counts = new Map();
+    for (const o of arr) {
+      const k = (o[field] || "").trim() || "—";
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const total = arr.length || 1;
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, max);
+    if (!sorted.length) return '<div class="agg-row" style="color:var(--dimmer)">no data</div>';
+    return sorted.map(([k, n]) => {
+      const pct = (n / total) * 100;
+      return `
+        <div class="agg-row">
+          <div class="name" title="${escAttr(k)}">${esc(k)}</div>
+          <div class="num">${n}</div>
+          <div class="pct">${pct.toFixed(1)}%</div>
+          <div class="bar" style="--w:${pct.toFixed(2)}%"></div>
+        </div>`;
+    }).join("");
+  }
+
+  /* ============================================================
+     UTIL
+     ============================================================ */
+  function normStatus(s) {
+    if (!s) return "unknown";
+    s = String(s).toLowerCase();
+    if (/(success|complete|checkout|placed|paid|confirmed|won)/.test(s)) return "success";
+    if (/(fail|decline|cancel|error|denied|out)/.test(s)) return "fail";
+    if (/(pending|process|started|attempt|queue)/.test(s)) return "pending";
+    return "unknown";
+  }
+  function fmtTime(ts) {
+    if (!ts) return "—";
+    const d = ts.toDate ? ts.toDate() : (ts instanceof Date ? ts : new Date(ts));
+    if (isNaN(d)) return "—";
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  }
+  function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function escAttr(s) { return esc(s); }
+  function cssEscape(s) { return String(s).replace(/["\\]/g, "\\$&"); }
+
+  /* ============================================================
+     SETTINGS DRAWER
+     ============================================================ */
+  const LS = {
+    BASE:   "cl_webhook_base",
+    SECRET: "cl_webhook_secret",
+    SRC:    "cl_webhook_sources",
+  };
+
+  let cfg = {
+    base:    localStorage.getItem(LS.BASE) || "",
+    secret:  localStorage.getItem(LS.SECRET) || "",
+    sources: JSON.parse(localStorage.getItem(LS.SRC) || "[]"),
+  };
+
+  // Drawer open/close
+  const drawer = document.getElementById("drawer");
+  const scrim  = document.getElementById("drawer-scrim");
+  const openDrawer = () => {
+    hydrateConfigInputs();
+    renderSources();
+    drawer.classList.add("open");
+    scrim.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+  };
+  const closeDrawer = () => {
+    drawer.classList.remove("open");
+    scrim.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  };
+  document.getElementById("gear").onclick = openDrawer;
+  document.getElementById("x-drawer").onclick = closeDrawer;
+  scrim.onclick = closeDrawer;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && drawer.classList.contains("open")) closeDrawer();
+  });
+
+  // Endpoint config
+  const baseEl   = document.getElementById("cfg-base");
+  const secretEl = document.getElementById("cfg-secret");
+  function hydrateConfigInputs() {
+    baseEl.value   = cfg.base;
+    secretEl.value = cfg.secret;
+  }
+  document.getElementById("cfg-secret-toggle").onclick = (e) => {
+    const on = secretEl.type === "password";
+    secretEl.type = on ? "text" : "password";
+    e.target.textContent = on ? "HIDE" : "SHOW";
+  };
+  document.getElementById("cfg-save").onclick = () => {
+    cfg.base   = baseEl.value.trim().replace(/\/+$/, "");
+    cfg.secret = secretEl.value.trim();
+    localStorage.setItem(LS.BASE, cfg.base);
+    localStorage.setItem(LS.SECRET, cfg.secret);
+    const saved = document.getElementById("cfg-saved");
+    saved.classList.add("show");
+    setTimeout(() => saved.classList.remove("show"), 1400);
+    renderSources();
+  };
+
+  // Sources
+  function slugify(s) {
+    return String(s || "")
+      .toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || `src-${Date.now().toString(36)}`;
+  }
+  function urlFor(slug) {
+    if (!cfg.base) return "(set base URL first)";
+    const params = new URLSearchParams();
+    params.set("source", slug);
+    if (cfg.secret) params.set("secret", cfg.secret);
+    return `${cfg.base}?${params.toString()}`;
+  }
+  function persistSources() {
+    localStorage.setItem(LS.SRC, JSON.stringify(cfg.sources));
+  }
+  function lastSeenFor(slug) {
+    let max = null;
+    for (const o of orders) {
+      if (o.source !== slug) continue;
+      const t = o.receivedAt?.toDate ? o.receivedAt.toDate() : null;
+      if (t && (!max || t > max)) max = t;
+    }
+    return max;
+  }
+  function relTime(d) {
+    if (!d) return "never";
+    const ms = Date.now() - d.getTime();
+    const s  = Math.floor(ms / 1000);
+    if (s < 10) return "just now";
+    if (s < 60) return `${s}s ago`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    return `${Math.floor(h / 24)}d ago`;
+  }
+
+  // Add form
+  let formOpen = false;
+  let editingId = null;
+  document.getElementById("src-add").onclick = () => {
+    if (formOpen) { closeForm(); return; }
+    editingId = null;
+    openForm({ label: "", bot: "", server: "" });
+  };
+  function openForm(initial) {
+    formOpen = true;
+    const mount = document.getElementById("src-form-mount");
+    mount.innerHTML = `
+      <div class="src-form">
+        <div class="src-form-grid">
+          <input class="full" type="text" id="f-label" placeholder="Label, e.g. Svr 5 — Shikari" value="${escAttr(initial.label || "")}" />
+          <input type="text" id="f-bot" placeholder="Bot (Shikari, Refract…)" value="${escAttr(initial.bot || "")}" />
+          <input type="text" id="f-server" placeholder="Server (Svr 5, Svr 1…)" value="${escAttr(initial.server || "")}" />
+        </div>
+        <div class="src-form-actions">
+          <button class="btn primary" id="f-save">${editingId ? "UPDATE" : "ADD"}</button>
+          <button class="btn" id="f-cancel">CANCEL</button>
+        </div>
+      </div>`;
+    document.getElementById("f-label").focus();
+    document.getElementById("f-save").onclick = saveForm;
+    document.getElementById("f-cancel").onclick = closeForm;
+    [...mount.querySelectorAll("input")].forEach((el) =>
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter") saveForm(); })
+    );
+  }
+  function closeForm() {
+    formOpen = false; editingId = null;
+    document.getElementById("src-form-mount").innerHTML = "";
+  }
+  function saveForm() {
+    const label  = document.getElementById("f-label").value.trim();
+    const bot    = document.getElementById("f-bot").value.trim();
+    const server = document.getElementById("f-server").value.trim();
+    if (!label) { document.getElementById("f-label").focus(); return; }
+
+    if (editingId) {
+      const i = cfg.sources.findIndex((s) => s.id === editingId);
+      if (i >= 0) {
+        cfg.sources[i] = { ...cfg.sources[i], label, bot, server };
+      }
+    } else {
+      const slug = slugify(label);
+      // Avoid slug collisions
+      let unique = slug; let n = 2;
+      while (cfg.sources.some((s) => s.slug === unique)) {
+        unique = `${slug}-${n++}`;
+      }
+      cfg.sources.unshift({
+        id: `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`,
+        slug: unique, label, bot, server,
+      });
+    }
+    persistSources();
+    closeForm();
+    renderSources();
+  }
+
+  function renderSources() {
+    document.getElementById("src-count").textContent = cfg.sources.length;
+    const list = document.getElementById("src-list");
+    if (!cfg.sources.length) {
+      list.innerHTML = `<div class="src-empty">no sources yet — click + ADD WEBHOOK to create one</div>`;
+      return;
+    }
+    list.innerHTML = cfg.sources.map((s) => {
+      const url = urlFor(s.slug);
+      const last = lastSeenFor(s.slug);
+      const rel = relTime(last);
+      const recent = last && (Date.now() - last.getTime()) < 5 * 60 * 1000;
+      const meta = [s.bot, s.server, `slug: ${s.slug}`].filter(Boolean).join(" · ");
+      return `
+        <div class="src-item" data-id="${escAttr(s.id)}">
+          <div class="src-top">
+            <div class="src-label">${esc(s.label)}</div>
+            <div class="src-last ${recent ? "recent" : ""}">${esc(rel)}</div>
+          </div>
+          <div class="src-meta">${esc(meta)}</div>
+          <div class="src-url">
+            <input type="text" readonly value="${escAttr(url)}" />
+            <button class="btn" data-act="copy">COPY</button>
+          </div>
+          <div class="src-actions">
+            <button class="btn ghost" data-act="test">TEST</button>
+            <button class="btn" data-act="edit">EDIT</button>
+            <button class="btn danger" data-act="del">DELETE</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    // Wire up per-item buttons
+    list.querySelectorAll(".src-item").forEach((el) => {
+      const id = el.dataset.id;
+      el.querySelectorAll("[data-act]").forEach((btn) => {
+        btn.onclick = () => handleSrcAction(id, btn.dataset.act, el);
+      });
+    });
+  }
+
+  async function handleSrcAction(id, act, el) {
+    const s = cfg.sources.find((x) => x.id === id);
+    if (!s) return;
+
+    if (act === "copy") {
+      const url = urlFor(s.slug);
+      try { await navigator.clipboard.writeText(url); flash(el, "COPIED"); }
+      catch { flash(el, "COPY FAIL"); }
+      return;
+    }
+    if (act === "del") {
+      if (!confirm(`Delete "${s.label}"?`)) return;
+      cfg.sources = cfg.sources.filter((x) => x.id !== id);
+      persistSources();
+      renderSources();
+      return;
+    }
+    if (act === "edit") {
+      editingId = id;
+      openForm(s);
+      return;
+    }
+    if (act === "test") {
+      if (!cfg.base || !cfg.secret) {
+        flash(el, "SET URL + SECRET FIRST");
+        return;
+      }
+      flash(el, "SENDING…");
+      try {
+        const r = await fetch(urlFor(s.slug), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderNumber: `TEST-${Date.now()}`,
+            item: `[TEST] ${s.label}`,
+            quantity: 1,
+            status: "test",
+            bot: s.bot || null,
+            server: s.server || null,
+            retailer: "test",
+          }),
+        });
+        flash(el, r.ok ? "TEST SENT ✓" : `ERR ${r.status}`);
+      } catch (e) {
+        console.error(e);
+        flash(el, "NETWORK ERR");
+      }
+    }
+  }
+
+  function flash(el, msg) {
+    const last = el.querySelector(".src-last");
+    if (!last) return;
+    const orig = last.textContent;
+    const origClass = last.className;
+    last.textContent = msg;
+    last.className = "src-last recent";
+    setTimeout(() => { last.textContent = orig; last.className = origClass; }, 1600);
+  }
+
+  // Re-render sources whenever orders update (so "last seen" stays fresh)
+  const _origRender = render;
+  render = function (newIds) {
+    _origRender(newIds);
+    if (drawer.classList.contains("open")) renderSources();
+  };
+
+  // First render of empty list (in case user opens drawer before any orders arrive)
+  renderSources();
+</script>
+</body>
+</html>
